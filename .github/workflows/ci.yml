@@ -1,0 +1,37 @@
+# 持续集成：在 Windows 上安装、做代码检查并运行全量测试。
+# 推送由项目所有者执行；工作流只在 GitHub 上运行，本地验证方式见 docs/INSTALL_WINDOWS.md。
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# 同一分支上新的推送会取消尚未完成的旧运行
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Windows · Python 3.14
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: 安装依赖
+        run: python -m pip install -e ".[dev]"
+
+      - name: Ruff 代码检查
+        run: python -m ruff check .
+
+      - name: Ruff 格式检查
+        run: python -m ruff format --check .
+
+      - name: 运行测试
+        run: python -m pytest
